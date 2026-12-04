@@ -2,8 +2,14 @@
 
 A single-file HTML page that plays up to 9 random WebM clips at once in a grid, with an optional automatic 10-second rotation. Everything runs locally in the browser, so your files are never uploaded anywhere.
 
-> Note: Clips are picked at random from your selection, so the same file can appear more than once in the grid.
+> Note: Clips are picked at random from your selection.
+
+You can see a live demo of this project at: https://webmviewer.pages.dev/
+
 ---
+
+![WebM Viewer preview](https://github.com/tdanielsousa/tdanielsousa/blob/main/gifs/webm.PNG?raw=true)
+
 
 ##  How It Works
 
