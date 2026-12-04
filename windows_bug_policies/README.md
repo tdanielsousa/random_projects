@@ -1,52 +1,112 @@
 # Reset Win10 Policies
 
-A Windows batch script that fixes the **"Some settings are managed by your organization"** message in Windows 10 by resetting local group policies and removing policy registry keys.
+A Windows batch script that helps fix the **"Some settings are managed by your organization"** message in Windows 10 by resetting local group policies, restoring default security settings and removing policy-related registry keys.
 
-> Disclaimer: This script deletes policy-related registry keys and group policy folders. It creates a restore point first, but use it at your own risk, and do not use it on a work or school managed machine.
+The script also includes registry backup and restoration options, allowing you to save the affected registry keys before making changes and restore them later if needed.
+
+> **Disclaimer:** This script modifies security settings, deletes policy-related registry keys and removes local Group Policy folders. It creates a system restore point before resetting, but use it at your own risk. Do not use it on work or school-managed machines.
+
 ---
 
-##  How It Works
+## How It Works
 
-The script runs with administrator privileges and goes through a few steps to restore the default policy state.
+The script runs with administrator privileges and provides a simple menu with three main operations.
 
-### Phase 1: Preparation
-* **Admin Check:** Uses `Net session` to detect admin rights and relaunches itself through PowerShell with `-RunAs` if needed.
-* **Restore Point:** Runs `Checkpoint-Computer` to create a `LocalGroupPolicy` restore point before changing anything.
+### Menu Options
 
-### Phase 2: Policy Reset
-* **Security Database:** `secedit /configure` re-applies the default security template (`defltbase.inf`).
+**1. Reset Windows Policies (No Backup)**
+
+Runs the original reset procedure without creating a registry backup.
+
+The process includes:
+
+* **Restore Point:** Creates a `LocalGroupPolicy` system restore point.
+* **Security Database:** Uses `secedit /configure` to re-apply the default security template (`defltbase.inf`).
 * **Group Policy Folders:** Removes `GroupPolicy` and `GroupPolicyUsers` from `System32`.
-* **Registry Cleanup:** Deletes the `Policies` keys (and the `WindowsSelfHost` and `WindowsUpdate` policy keys) under `HKCU`, `HKLM` and `WOW6432Node`.
+* **Registry Cleanup:** Deletes the policy-related registry keys under `HKCU`, `HKLM` and `WOW6432Node`, including `WindowsSelfHost` and Windows Update policy entries.
+* **Policy Refresh:** Runs `gpupdate /force` to apply the changes.
 
-### Phase 3: Apply Changes
-* **Policy Refresh:** `gpupdate /force` applies the reset right away.
-* **Reboot Prompt:** Asks whether to reboot now (`Y`) or exit the script (`N`).
+**2. Backup Registry**
+
+Creates backups of all registry branches targeted by the reset operation.
+
+* Exports each registry branch into an individual `.reg` file.
+* Skips registry keys that do not exist.
+* Saves all backup files in the same directory as the batch script.
+* Uses a timestamp-based identifier to prevent backups from overwriting each other.
+
+Example backup files:
+
+    PolicyBackup_20261204_103000_01.reg
+    PolicyBackup_20261204_103000_02.reg
+    PolicyBackup_20261204_103000_03.reg
+
+**3. Restore Registry Backup**
+
+Restores previously exported registry keys using their backup identifier.
+
+* Automatically finds all matching `.reg` files in the script directory.
+* Imports all files associated with the selected backup.
+* Requires confirmation before restoring.
+* Allows multiple backups from different dates to coexist.
+
+> Note: Registry restoration merges the exported registry data into the current registry. It does not automatically remove values or keys created after the backup.
+
+### Reboot Prompt
+
+After resetting policies or restoring a registry backup, the script asks whether Windows should be restarted.
+
+* **Y:** Immediately restarts Windows.
+* **N:** Returns to the main menu.
 
 ---
 
 ## Installation & Run Steps
 
 ### 1. Download the Script
-Save the script as a `.bat` file, for example `reset_policies.bat`.
 
-### 2. Run It
-Double-click the file, or run it from a terminal:
+Download the batch file and save it as:
 
     reset_policies.bat
 
-If it is not running as administrator, it asks for elevation by itself (accept the UAC prompt).
+### 2. Run It
 
-### 3. Reboot
-Press `Y` when prompted to restart so the changes take full effect.
+Double-click the file or execute it from a terminal:
+
+    reset_policies.bat
+
+If it is not running as administrator, it automatically requests elevation through PowerShell. Accept the UAC prompt.
+
+### 3. Select an Operation
+
+Choose one of the available menu options:
+
+1. Reset Windows Policies.
+2. Backup Registry.
+3. Restore Registry Backup.
+4. Exit.
+
+### 4. Reboot (If Required)
+
+After completing a reset or restoration, choose whether to restart Windows immediately.
 
 ---
 
 ## Requirements
 
 * Windows 10
-* Administrator rights
+* Administrator privileges
 * PowerShell (included with Windows)
-* System Restore enabled, if you want the restore point to be created
+
+---
+
+## Important Notes
+
+* Registry backups only cover the registry branches targeted by this script.
+* The `secedit` operation also modifies security configuration, which is not included in the registry backup.
+* Restoring a registry backup does not restore the deleted Group Policy folders or reverse changes made by `secedit`.
+* Policies enforced by domain management, MDM or other organization-level management systems may be reapplied.
+* Keep all backup `.reg` files together in the same directory as the batch script.
 
 ---
 
@@ -54,6 +114,5 @@ Press `Y` when prompted to restart so the changes take full effect.
 
 AI tools were used to assist with:
 
-* **Documentation Support:** Structuring and writing this README file.
-
----
+* **Menu layout:** Adding menu options and registry backup.
+* **Documentation Support:** Structuring and updating this README file.
