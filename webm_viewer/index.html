@@ -1,113 +1,566 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>webm viewer</title>
-    <style>
-      body {
-        margin: 0;
-        padding: 16px;
-        background-color: #aaa;
-        text-align: center;
-        font-family: sans-serif;
-      }
-      .controls {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        justify-content: center;
-        align-items: center;
-      }
-      button,
-      input[type="file"] {
-        width: 200px;
-      }
-      h2 {
-        font-size: 1rem;
-        font-weight: normal;
-      }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 4px;
-        width: 75%;
-        margin: 0 auto;
-      }
-      .grid video {
-        width: 100%;
-        height: auto;
-        background: #000;
-      }
-      @media (max-width: 600px) {
-        .grid {
-          width: 100%;
-          grid-template-columns: repeat(2, 1fr);
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <div class="controls">
-      <button id="b1" type="button">Randomize Clips</button>
-      <input type="file" id="files" accept="video/webm" multiple />
-      <button id="b2" type="button">10 second rotation: OFF</button>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090b12">
+<title>WebM Viewer</title>
+<style>
+:root {
+  --bg: #090b12;
+  --panel: #111522;
+  --border: rgba(255,255,255,.09);
+  --text: #f1f3fa;
+  --muted: #858da3;
+  --accent: #8b7cff;
+  --accent2: #5de1c2;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 40px 24px;
+  color: var(--text);
+  background: radial-gradient(ellipse at 50% -20%, #28234d 0%, transparent 55%), var(--bg);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+button, input { font: inherit; }
+button { cursor: pointer; }
+
+.container { max-width: 1450px; margin: auto; }
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 35px;
+}
+
+.brand { display: flex; align-items: center; gap: 13px; }
+
+.brand-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #8978ff, #5c4bd6);
+  box-shadow: 0 5px 25px #7965ff40;
+  font-size: 22px;
+}
+
+h1 { margin: 0; font-size: 23px; letter-spacing: -.8px; }
+
+.subtitle { margin-top: 4px; color: var(--muted); font-size: 13px; }
+
+.local-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border: 1px solid var(--border);
+  border-radius: 30px;
+  color: #a4e7d2;
+  background: #5de1c20d;
+  font-size: 12px;
+}
+
+.local-badge span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent2);
+  box-shadow: 0 0 10px var(--accent2);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 17px;
+  margin-bottom: 24px;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: rgba(17,21,34,.85);
+  backdrop-filter: blur(15px);
+}
+
+.btn, .file-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 43px;
+  padding: 0 17px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.btn {
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: #ffffff08;
+  transition: .2s ease;
+}
+
+.btn:hover {
+  border-color: #8b7cff80;
+  background: #8b7cff18;
+  transform: translateY(-1px);
+}
+
+.btn.primary {
+  border: none;
+  color: white;
+  background: linear-gradient(135deg, #8978ff, #6653e8);
+  box-shadow: 0 4px 18px #7965ff30;
+}
+
+.btn.primary:hover { box-shadow: 0 5px 25px #7965ff55; }
+
+.btn.active {
+  border-color: #5de1c260;
+  color: #5de1c2;
+  background: #5de1c210;
+}
+
+.file-label {
+  position: relative;
+  border: 1px dashed #8b7cff80;
+  color: #c3baff;
+  background: #8b7cff0c;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.file-label:hover { background: #8b7cff20; }
+
+#files { display: none; }
+
+.toolbar-spacer { flex: 1; }
+
+.file-count { color: var(--muted); font-size: 12px; }
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 30px 2px 15px;
+}
+
+.section-heading h2 { margin: 0; font-size: 15px; font-weight: 650; }
+.section-heading p { margin: 0; color: var(--muted); font-size: 12px; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.video-card {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #05060a;
+  isolation: isolate;
+  transition: border-color .25s, transform .25s, box-shadow .25s;
+}
+
+.video-card:hover {
+  z-index: 2;
+  border-color: #8978ff90;
+  transform: translateY(-3px);
+  box-shadow: 0 12px 35px #0008;
+}
+
+.video-card video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #05060a;
+}
+
+.video-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 13px;
+  opacity: 0;
+  background: linear-gradient(transparent 50%, #000b);
+  transition: opacity .2s;
+  pointer-events: none;
+}
+
+.video-card:hover .video-overlay { opacity: 1; }
+
+.clip-info { color: white; font-size: 12px; font-weight: 600; }
+.clip-number { color: #bcb2ff; font-size: 11px; margin-bottom: 4px; }
+
+.enlarge-btn {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  border: 1px solid #ffffff50;
+  border-radius: 10px;
+  color: white;
+  background: #171522b0;
+  font-size: 18px;
+  pointer-events: auto;
+  transition: .2s;
+}
+
+.enlarge-btn:hover { background: var(--accent); border-color: var(--accent); }
+
+.empty {
+  display: grid;
+  place-items: center;
+  min-height: 390px;
+  padding: 30px;
+  border: 1px dashed #ffffff20;
+  border-radius: 18px;
+  background: #ffffff04;
+  text-align: center;
+}
+
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 65px;
+  height: 65px;
+  margin: 0 auto 18px;
+  border: 1px solid #8978ff40;
+  border-radius: 20px;
+  color: #bcb2ff;
+  background: #8978ff15;
+  font-size: 28px;
+}
+
+.empty h3 { margin: 0 0 8px; font-size: 17px; }
+
+.empty p {
+  max-width: 360px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+  background: rgba(0,0,0,.85);
+  backdrop-filter: blur(12px);
+}
+
+.modal.open { display: flex; animation: fadeIn .2s ease; }
+
+.modal-content {
+  position: relative;
+  width: min(900px, 75vw);
+  max-height: 85vh;
+  padding: 12px;
+  border: 1px solid #ffffff20;
+  border-radius: 17px;
+  background: #111522;
+  box-shadow: 0 25px 100px #000b;
+  animation: zoomIn .2s ease;
+}
+
+.modal video {
+  display: block;
+  width: 100%;
+  max-height: calc(85vh - 75px);
+  border-radius: 10px;
+  background: black;
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 4px 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.close-btn {
+  position: absolute;
+  top: -13px;
+  right: -13px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #ffffff30;
+  border-radius: 50%;
+  color: white;
+  background: #262438;
+  font-size: 20px;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes zoomIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+
+footer {
+  padding: 35px 0 10px;
+  color: #626b81;
+  text-align: center;
+  font-size: 11px;
+}
+
+@media (max-width: 800px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .modal-content { width: 90vw; }
+}
+
+@media (max-width: 520px) {
+  body { padding: 22px 13px; }
+  header { align-items: flex-start; }
+  .local-badge { font-size: 0; }
+  .grid { grid-template-columns: 1fr; }
+  .toolbar { padding: 12px; }
+  .toolbar-spacer { display: none; }
+  .file-count { width: 100%; }
+  .btn, .file-label { flex: 1; }
+  .modal { padding: 12px; }
+  .modal-content { width: 100%; }
+}
+</style>
+</head>
+
+<body>
+<main class="container">
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">▶</div>
+      <div>
+        <h1>WebM Viewer</h1>
+        <div class="subtitle">A random clip player</div>
+      </div>
     </div>
+    <div class="local-badge"><span></span>https://github.com/tdanielsousa</div>
+  </header>
 
-    <h2>
-      Click "Choose files", select your webm files, then hit Randomize Clips.
-    </h2>
+  <section class="toolbar">
+    <label class="file-label" for="files">＋ Choose WebM files</label>
+    <input type="file" id="files" accept=".webm,video/webm" multiple>
+    <button class="btn primary" id="randomize" type="button">⤨ Randomize</button>
+    <button class="btn" id="rotation" type="button">◷ Rotation OFF</button>
+    <div class="toolbar-spacer"></div>
+    <div class="file-count" id="fileCount">No files selected</div>
+  </section>
 
-    <div class="grid" id="grid"></div>
+  <div class="section-heading">
+    <h2>Playback grid</h2>
+    <p>Up to 9 simultaneous clips</p>
+  </div>
 
-    <script>
-      var timer = false;
-      var interv = null;
-      var grid = document.getElementById("grid");
-      var input = document.getElementById("files");
+  <section class="grid" id="grid" hidden></section>
 
-      for (var i = 0; i < 9; i++) {
-        var v = document.createElement("video");
-        v.autoplay = true;
-        v.loop = true;
-        v.muted = true;
-        v.playsInline = true;
-        grid.appendChild(v);
-      }
+  <section class="empty" id="empty">
+    <div>
+      <div class="empty-icon">▶</div>
+      <h3>Your clips will appear here</h3>
+      <p>Select your WebM files to get started. Randomize your selection and compare up to nine clips playing simultaneously.</p>
+    </div>
+  </section>
 
-      function randomize() {
-        var files = input.files;
-        if (files.length === 0) {
-          alert("Select some files first");
-          return;
-        }
-        grid.querySelectorAll("video").forEach(function (v) {
-          if (v.dataset.url) URL.revokeObjectURL(v.dataset.url);
-          var file = files[Math.floor(Math.random() * files.length)];
-          var url = URL.createObjectURL(file);
-          v.dataset.url = url;
-          v.src = url;
-          v.play().catch(function () {});
-        });
-      }
+  <footer> · WEBM VIEWER · LOCAL PLAYBACK · NO UPLOADS · </footer>
+</main>
 
-      function toggleRotation() {
-        if (input.files.length === 0) {
-          alert("Select some files first");
-          return;
-        }
-        timer = !timer;
-        if (timer) {
-          interv = setInterval(randomize, 10000);
-        } else {
-          clearInterval(interv);
-        }
-        document.getElementById("b2").textContent =
-          "10 second rotation: " + (timer ? "ON" : "OFF");
-      }
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <button class="close-btn" id="closeModal" aria-label="Close">×</button>
+    <video id="modalVideo" controls autoplay loop></video>
+    <div class="modal-footer">
+      <span id="modalTitle">Clip preview</span>
+      <span>ESC to close</span>
+    </div>
+  </div>
+</div>
 
-      document.getElementById("b1").addEventListener("click", randomize);
-      document.getElementById("b2").addEventListener("click", toggleRotation);
-    </script>
-  </body>
+<script>
+const grid = document.getElementById("grid");
+const input = document.getElementById("files");
+const empty = document.getElementById("empty");
+const fileCount = document.getElementById("fileCount");
+const rotationBtn = document.getElementById("rotation");
+const modal = document.getElementById("modal");
+const modalVideo = document.getElementById("modalVideo");
+
+const MAX_CLIPS = 9;
+const ROTATION_TIME = 10000;
+
+let timer = null;
+let files = [];
+let modalSource = null;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function clearGrid() {
+  grid.querySelectorAll("video").forEach(v => {
+    v.pause();
+    v.removeAttribute("src");
+    v.load();
+    if (v.dataset.url) URL.revokeObjectURL(v.dataset.url);
+  });
+  grid.innerHTML = "";
+}
+
+function randomize() {
+  if (!files.length) return;
+
+  closeModal();
+  clearGrid();
+  empty.hidden = true;
+  grid.hidden = false;
+
+  shuffle(files).slice(0, MAX_CLIPS).forEach((file, i) => {
+    const card = document.createElement("div");
+    card.className = "video-card";
+
+    const video = document.createElement("video");
+    const url = URL.createObjectURL(file);
+    video.src = url;
+    video.autoplay = true;
+    video.loop = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.dataset.url = url;
+
+    // pause on hover, resume on leave
+    card.addEventListener("mouseenter", () => video.pause());
+    card.addEventListener("mouseleave", () => video.play().catch(() => {}));
+
+    const overlay = document.createElement("div");
+    overlay.className = "video-overlay";
+
+    const info = document.createElement("div");
+    info.innerHTML = `
+      <div class="clip-number">CLIP ${String(i + 1).padStart(2, "0")}</div>
+      <div class="clip-info"></div>
+    `;
+    info.querySelector(".clip-info").textContent = file.name;
+
+    const enlarge = document.createElement("button");
+    enlarge.className = "enlarge-btn";
+    enlarge.type = "button";
+    enlarge.textContent = "⛶";
+    enlarge.title = "Enlarge video";
+    enlarge.addEventListener("click", e => {
+      e.stopPropagation();
+      openModal(video, file.name);
+    });
+
+    overlay.append(info, enlarge);
+    card.append(video, overlay);
+    grid.appendChild(card);
+    video.play().catch(() => {});
+  });
+}
+
+function openModal(video, name) {
+  modalSource = video;
+  video.pause();
+
+  modalVideo.src = video.src;
+  modalVideo.currentTime = video.currentTime;
+  modalVideo.muted = false;
+  document.getElementById("modalTitle").textContent = name;
+
+  modal.classList.add("open");
+  modalVideo.play().catch(() => {});
+}
+
+function closeModal() {
+  if (!modal.classList.contains("open")) return;
+
+  modalVideo.pause();
+  if (modalSource) {
+    modalSource.currentTime = modalVideo.currentTime;
+    modalSource.play().catch(() => {});
+  }
+  modalVideo.removeAttribute("src");
+  modalVideo.load();
+
+  modal.classList.remove("open");
+  modalSource = null;
+}
+
+function stopRotation() {
+  clearInterval(timer);
+  timer = null;
+  rotationBtn.textContent = "◷ Rotation OFF";
+  rotationBtn.classList.remove("active");
+}
+
+input.addEventListener("change", () => {
+  files = Array.from(input.files);
+  fileCount.textContent = files.length ? `${files.length} files selected` : "No files selected";
+
+  if (!files.length) {
+    stopRotation();
+    clearGrid();
+    grid.hidden = true;
+    empty.hidden = false;
+    return;
+  }
+  randomize();
+});
+
+document.getElementById("randomize").addEventListener("click", randomize);
+
+rotationBtn.addEventListener("click", () => {
+  if (!files.length) {
+    alert("Please select WebM files first!");
+    return;
+  }
+
+  if (timer) {
+    stopRotation();
+  } else {
+    timer = setInterval(randomize, ROTATION_TIME);
+    rotationBtn.textContent = "◷ Rotation ON";
+    rotationBtn.classList.add("active");
+  }
+});
+
+document.getElementById("closeModal").addEventListener("click", closeModal);
+modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+window.addEventListener("beforeunload", () => {
+  clearInterval(timer);
+  grid.querySelectorAll("video").forEach(v => {
+    if (v.dataset.url) URL.revokeObjectURL(v.dataset.url);
+  });
+});
+</script>
+</body>
 </html>
